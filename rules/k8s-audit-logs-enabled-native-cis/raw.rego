@@ -10,6 +10,7 @@ deny contains msga if {
 	cmd := get_flags(obj.spec.containers[0])
 	audit_policy := [command | command := cmd[_]; contains(command, "--audit-policy-file=")]
 	count(audit_policy) < 1
+	not has_separate_value(cmd, "--audit-policy-file")
 	path := append_path(obj.spec.containers[0], 0)
 
 	msga := {
@@ -30,6 +31,13 @@ is_api_server(obj) if {
 	count(obj.spec.containers) == 1
 	count(obj.spec.containers[0].command) > 0
 	endswith(obj.spec.containers[0].command[0], "kube-apiserver")
+}
+
+# kube-apiserver also takes the value from the next argument: --audit-policy-file <path>
+has_separate_value(cmd, flag) if {
+	some i, arg in cmd
+	arg == flag
+	i + 1 < count(cmd)
 }
 
 # Combine command and args so flags are detected regardless of where the

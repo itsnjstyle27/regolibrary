@@ -11,6 +11,7 @@ deny contains msga if {
 	cmd := get_flags(apiserverpod.spec.containers[0])
 	enc_command := [command | command := cmd[_]; contains(command, "--encryption-provider-config=")]
 	count(enc_command) < 1
+	not has_separate_value(cmd, "--encryption-provider-config")
 	fixpath := {"path": append_path(apiserverpod.spec.containers[0], 0), "value": "--encryption-provider-config=YOUR_VALUE"}
 
 	msga := {
@@ -21,6 +22,13 @@ deny contains msga if {
 		"fixPaths": [fixpath],
 		"alertObject": {"k8sApiObjects": [apiserverpod]},
 	}
+}
+
+# kube-apiserver also takes the value from the next argument: --encryption-provider-config <path>
+has_separate_value(cmd, flag) if {
+	some i, arg in cmd
+	arg == flag
+	i + 1 < count(cmd)
 }
 
 # Combine command and args so flags are detected regardless of where the
